@@ -2,6 +2,7 @@ class Loan {
   const Loan({
     required this.id,
     required this.bookId,
+    required this.bookTitle,
     required this.memberId,
     required this.borrowedAt,
     required this.dueAt,
@@ -11,6 +12,9 @@ class Loan {
   /// e.g. LN-0001
   final String id;
   final String bookId;
+
+  /// Copied from the book at borrow time so history survives book deletion.
+  final String bookTitle;
 
   /// e.g. M-1001 (typed in by the borrower, no account needed)
   final String memberId;
@@ -28,12 +32,13 @@ class Loan {
     return b.difference(a).inDays;
   }
 
-  Loan copyWith({DateTime? returnedAt}) => Loan(
+  Loan copyWith({DateTime? dueAt, DateTime? returnedAt}) => Loan(
         id: id,
         bookId: bookId,
+        bookTitle: bookTitle,
         memberId: memberId,
         borrowedAt: borrowedAt,
-        dueAt: dueAt,
+        dueAt: dueAt ?? this.dueAt,
         returnedAt: returnedAt ?? this.returnedAt,
       );
 }

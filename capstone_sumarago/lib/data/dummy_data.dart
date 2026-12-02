@@ -1,5 +1,5 @@
-import '../models/book.dart';
-import '../models/loan.dart';
+import 'package:capstone_sumarago/models/book.dart';
+import 'package:capstone_sumarago/models/loan.dart';
 
 const List<Book> sampleBooks = [
   Book(
@@ -261,33 +261,16 @@ const List<Book> sampleBooks = [
       description: 'A web novel that follows the story of a brave warrior who fights against evil forces in a fantasy world.'
     ),
 
+    Book(
+      id: 'BK-028',
+      title: 'Shadow Slave',
+      author: 'GuiltyThree(G3)',
+      genre: 'Web Novel',
+      year: 2022,
+      isbn: '9780316015844',
+      description: 'Growing up as a penniless orphan in the outskirts of a post-apocalyptic world, Sunny is infected by the Nightmare Spell and forced into a deadly magical trial.'
+    ),
+
 ];
 
-/// A few demo loans so the Loans tab is not empty on first launch.
-List<Loan> buildSampleLoans() {
-  final now = DateTime.now();
-  return [
-    Loan(
-      id: 'LN-0001',
-      bookId: 'BK-003',
-      memberId: 'M-1001',
-      borrowedAt: now.subtract(const Duration(days: 5)),
-      dueAt: now.add(const Duration(days: 9)),
-    ),
-    Loan(
-      id: 'LN-0002',
-      bookId: 'BK-007',
-      memberId: 'M-1002',
-      borrowedAt: now.subtract(const Duration(days: 20)),
-      dueAt: now.subtract(const Duration(days: 6)),
-    ),
-    Loan(
-      id: 'LN-0003',
-      bookId: 'BK-005',
-      memberId: 'M-1001',
-      borrowedAt: now.subtract(const Duration(days: 30)),
-      dueAt: now.subtract(const Duration(days: 16)),
-      returnedAt: now.subtract(const Duration(days: 18)),
-    ),
-  ];
-}
+

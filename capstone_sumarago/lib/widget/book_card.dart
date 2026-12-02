@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/book.dart';
+import 'package:capstone_sumarago/models/book.dart';
 import 'status_chip.dart';
 
 class BookCard extends StatelessWidget {

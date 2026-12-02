@@ -1,14 +1,77 @@
 import 'package:flutter/material.dart';
 
+import 'package:capstone_sumarago/models/book.dart';
 import 'package:capstone_sumarago/services/library_scope.dart';
+import 'package:capstone_sumarago/services/library_service.dart';
 import 'package:capstone_sumarago/utils/date_utils.dart';
+import 'package:capstone_sumarago/utils/error_text.dart';
 import 'package:capstone_sumarago/widget/borrow_dialog.dart';
 import 'package:capstone_sumarago/widget/status_chip.dart';
+import 'book_form_screen.dart';
 
 class BookDetailScreen extends StatelessWidget {
   const BookDetailScreen({super.key, required this.bookId});
 
   final String bookId;
+
+  Future<void> _borrow(
+      BuildContext context, LibraryService service, Book book) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final memberId = await showBorrowDialog(
+      context,
+      bookTitle: book.title,
+      initialMemberId: service.lastMemberId,
+    );
+    if (memberId == null) return;
+    try {
+      final loan = await service.borrow(bookId: book.id, memberId: memberId);
+      messenger.showSnackBar(SnackBar(
+          content: Text('Borrowed (${loan.id}). Due ${formatDate(loan.dueAt)}')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    }
+  }
+
+  Future<void> _return(
+      BuildContext context, LibraryService service, String loanId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await service.returnBook(loanId);
+      messenger.showSnackBar(const SnackBar(content: Text('Book returned')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    }
+  }
+
+  Future<void> _delete(
+      BuildContext context, LibraryService service, Book book) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete book?'),
+        content: Text('"${book.title}" (${book.id}) will be removed. '
+            'Past loan records are kept.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await service.deleteBook(book.id);
+      navigator.pop();
+      messenger.showSnackBar(const SnackBar(content: Text('Book deleted')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,12 +84,28 @@ class BookDetailScreen extends StatelessWidget {
       );
     }
 
-    final activeLoan = service.activeLoanFor(bookId);
+    final activeLoan = service.activeLoanFor(book);
     final history = service.loansForBook(bookId);
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(book.id)),
+      appBar: AppBar(
+        title: Text(book.id),
+        actions: [
+          IconButton(
+            tooltip: 'Edit',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => BookFormScreen(book: book)),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Delete',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _delete(context, service, book),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -36,11 +115,11 @@ class BookDetailScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              activeLoan == null
+              book.isAvailable
                   ? StatusChip.available()
-                  : (activeLoan.isOverdue
+                  : (activeLoan?.isOverdue ?? false)
                       ? StatusChip.overdue()
-                      : StatusChip.borrowed()),
+                      : StatusChip.borrowed(),
             ],
           ),
           const SizedBox(height: 16),
@@ -53,30 +132,13 @@ class BookDetailScreen extends StatelessWidget {
             Text(book.description),
           ],
           const SizedBox(height: 20),
-          if (activeLoan == null)
+          if (book.isAvailable)
             FilledButton.icon(
               icon: const Icon(Icons.bookmark_add_outlined),
               label: const Text('Borrow this book'),
-              onPressed: () async {
-                final memberId = await showBorrowDialog(
-                  context,
-                  bookTitle: book.title,
-                  initialMemberId: service.lastMemberId,
-                );
-                if (memberId == null) return;
-                final loan =
-                    service.borrow(bookId: book.id, memberId: memberId);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                          'Borrowed (${loan.id}). Due ${formatDate(loan.dueAt)}'),
-                    ),
-                  );
-                }
-              },
+              onPressed: () => _borrow(context, service, book),
             )
-          else ...[
+          else if (activeLoan != null) ...[
             Card(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: Padding(
@@ -97,14 +159,10 @@ class BookDetailScreen extends StatelessWidget {
             FilledButton.tonalIcon(
               icon: const Icon(Icons.assignment_return_outlined),
               label: const Text('Mark as returned'),
-              onPressed: () {
-                service.returnBook(activeLoan.id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Book returned')),
-                );
-              },
+              onPressed: () => _return(context, service, activeLoan.id),
             ),
-          ],
+          ] else
+            const Text('Loading loan details...'),
           if (history.isNotEmpty) ...[
             const SizedBox(height: 24),
             Text('Borrow history', style: textTheme.titleMedium),
