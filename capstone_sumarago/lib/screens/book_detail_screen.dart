@@ -5,7 +5,7 @@ import 'package:capstone_sumarago/services/library_scope.dart';
 import 'package:capstone_sumarago/services/library_service.dart';
 import 'package:capstone_sumarago/utils/date_utils.dart';
 import 'package:capstone_sumarago/utils/error_text.dart';
-import 'package:capstone_sumarago/widget/borrow_dialog.dart';
+import 'package:capstone_sumarago/services/session_scope.dart';
 import 'package:capstone_sumarago/widget/status_chip.dart';
 import 'book_form_screen.dart';
 
@@ -17,12 +17,30 @@ class BookDetailScreen extends StatelessWidget {
   Future<void> _borrow(
       BuildContext context, LibraryService service, Book book) async {
     final messenger = ScaffoldMessenger.of(context);
-    final memberId = await showBorrowDialog(
-      context,
-      bookTitle: book.title,
-      initialMemberId: service.lastMemberId,
-    );
+    final session = SessionScope.of(context);
+    final memberId = session.memberId;
     if (memberId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Borrow book'),
+        content: Text(
+          'Borrow "${book.title}" as ${session.name} ($memberId)?\n\n'
+          'Loan period: 14 days.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Borrow'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     try {
       final loan = await service.borrow(bookId: book.id, memberId: memberId);
       messenger.showSnackBar(SnackBar(

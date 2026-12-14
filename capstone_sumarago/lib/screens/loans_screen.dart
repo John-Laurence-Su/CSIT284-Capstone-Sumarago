@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:capstone_sumarago/services/library_scope.dart';
 import 'package:capstone_sumarago/services/library_service.dart';
+import 'package:capstone_sumarago/services/session_scope.dart';
 import 'package:capstone_sumarago/utils/error_text.dart';
 import 'package:capstone_sumarago/widget/loan_card.dart';
 import 'book_detail_screen.dart';
@@ -17,6 +18,7 @@ class _LoansScreenState extends State<LoansScreen> {
   final _searchController = TextEditingController();
   String _query = '';
   LoanFilter _filter = LoanFilter.active;
+  bool _mineOnly = false;
 
   @override
   void dispose() {
@@ -59,7 +61,11 @@ class _LoansScreenState extends State<LoansScreen> {
   @override
   Widget build(BuildContext context) {
     final service = LibraryScope.of(context);
-    final loans = service.searchLoans(_query, filter: _filter);
+    final session = SessionScope.of(context);
+    final loans = service
+        .searchLoans(_query, filter: _filter)
+        .where((l) => !_mineOnly || l.memberId == session.memberId)
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Loans')),
@@ -105,6 +111,17 @@ class _LoansScreenState extends State<LoansScreen> {
                       selected: {_filter},
                       onSelectionChanged: (s) =>
                           setState(() => _filter = s.first),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilterChip(
+                      label: const Text('My loans only'),
+                      selected: _mineOnly,
+                      onSelected: (v) => setState(() => _mineOnly = v),
                     ),
                   ),
                 ),

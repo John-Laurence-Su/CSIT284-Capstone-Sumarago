@@ -1,5 +1,4 @@
 import 'package:capstone_sumarago/models/book.dart';
-import 'package:capstone_sumarago/models/loan.dart';
 
 const List<Book> sampleBooks = [
   Book(

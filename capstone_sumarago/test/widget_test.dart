@@ -1,11 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:book_borrowing_tracker/app.dart';
-import 'package:book_borrowing_tracker/data/dummy_data.dart';
-import 'package:book_borrowing_tracker/models/book.dart';
-import 'package:book_borrowing_tracker/repositories/in_memory_library_repository.dart';
-import 'package:book_borrowing_tracker/repositories/library_repository.dart';
-import 'package:book_borrowing_tracker/services/library_service.dart';
+import 'package:capstone_sumarago/app.dart';
+import 'package:capstone_sumarago/data/dummy_data.dart';
+import 'package:capstone_sumarago/models/book.dart';
+import 'package:capstone_sumarago/repositories/in_memory_library_repository.dart';
+import 'package:capstone_sumarago/repositories/library_repository.dart';
+import 'package:capstone_sumarago/services/library_service.dart';
+import 'package:capstone_sumarago/services/session_service.dart';
 
 Book _draft() => const Book(
       id: '',
@@ -16,13 +18,33 @@ Book _draft() => const Book(
     );
 
 void main() {
-  testWidgets('shows the book list', (tester) async {
+  testWidgets('signed-in user sees the book list', (tester) async {
     await tester.pumpWidget(
       BookTrackerApp(
         repository: InMemoryLibraryRepository(books: sampleBooks),
+        session: SessionService.signedIn(name: 'Test User', memberId: 'm-1'),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Noli Me Tangere'), findsOneWidget);
+  });
+
+  testWidgets('name and ID screen lets the user in without a password',
+      (tester) async {
+    await tester.pumpWidget(
+      BookTrackerApp(
+        repository: InMemoryLibraryRepository(books: sampleBooks),
+        session: SessionService(), // not signed in yet
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Continue'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Test User');
+    await tester.enterText(find.byType(TextFormField).at(1), 'm-1001');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Noli Me Tangere'), findsOneWidget);
   });
 
@@ -40,9 +62,11 @@ void main() {
 
     test('update changes fields but keeps loan state', () async {
       await repo.borrow(bookId: 'BK-001', memberId: 'm-1');
-      final book = (await repo.watchBooks().first).firstWhere((b) => b.id == 'BK-001');
+      final book =
+          (await repo.watchBooks().first).firstWhere((b) => b.id == 'BK-001');
       await repo.updateBook(book.copyWith(title: 'Edited'));
-      final after = (await repo.watchBooks().first).firstWhere((b) => b.id == 'BK-001');
+      final after =
+          (await repo.watchBooks().first).firstWhere((b) => b.id == 'BK-001');
       expect(after.title, 'Edited');
       expect(after.isAvailable, false);
     });
@@ -71,7 +95,8 @@ void main() {
 
     test('cannot delete a borrowed book', () async {
       await repo.borrow(bookId: 'BK-003', memberId: 'M-1');
-      expect(() => repo.deleteBook('BK-003'), throwsA(isA<LibraryException>()));
+      expect(
+          () => repo.deleteBook('BK-003'), throwsA(isA<LibraryException>()));
     });
 
     test('delete removes a book', () async {
@@ -82,7 +107,8 @@ void main() {
   });
 
   test('service search finds by author and id', () async {
-    final service = LibraryService(InMemoryLibraryRepository(books: sampleBooks));
+    final service =
+        LibraryService(InMemoryLibraryRepository(books: sampleBooks));
     await Future<void>.delayed(Duration.zero);
     expect(service.searchBooks('rizal').length, 2);
     expect(service.searchBooks('BK-007').single.title, 'Dune');

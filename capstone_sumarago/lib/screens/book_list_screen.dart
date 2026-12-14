@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:capstone_sumarago/services/library_scope.dart';
 import 'package:capstone_sumarago/services/library_service.dart';
+import 'package:capstone_sumarago/services/session_scope.dart';
 import 'package:capstone_sumarago/utils/error_text.dart';
 import 'package:capstone_sumarago/widget/book_card.dart';
 import 'book_detail_screen.dart';
@@ -47,9 +48,32 @@ class _BookListScreenState extends State<BookListScreen> {
   @override
   Widget build(BuildContext context) {
     final service = LibraryScope.of(context);
+    final session = SessionScope.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Books')),
+      appBar: AppBar(
+        title: const Text('Books'),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Account',
+            icon: const Icon(Icons.account_circle_outlined),
+            onSelected: (value) {
+              if (value == 'switch') session.signOut();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem<String>(
+                enabled: false,
+                child: Text('${session.name}\n${session.memberId}'),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'switch',
+                child: Text('Switch user'),
+              ),
+            ],
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openForm,
         icon: const Icon(Icons.add),
